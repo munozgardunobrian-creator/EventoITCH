@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html xmlns:th="https://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+    <nav th:fragment="menu" class="navbar navbar-expand-xl navbar-dark shadow sticky-top py-2 navbar-itch-bg">
+        <style>
+            .navbar-itch-bg {
+                background: linear-gradient(135deg, #102547 0%, #1b396a 65%, #245299 100%);
+                border-bottom: 3px solid #0d6efd;
+            }
+            .navbar-itch-link {
+                color: rgba(255, 255, 255, 0.88) !important;
+                border-radius: 8px;
+                padding: 0.45rem 0.7rem !important;
+                transition: color 0.18s ease, background-color 0.18s ease, transform 0.15s ease;
+            }
+            .navbar-itch-link:hover {
+                color: #ffffff !important;
+                background-color: rgba(255, 255, 255, 0.16);
+                transform: translateY(-1px);
+            }
+            .navbar-itch-link:active {
+                transform: scale(0.96);
+            }
+            .navbar-itch-admin {
+                color: #ffc2c7 !important;
+            }
+            .navbar-itch-admin:hover {
+                color: #ffffff !important;
+                background-color: rgba(220, 53, 69, 0.35);
+            }
+            .brand-itch {
+                letter-spacing: 0.5px;
+                color: #ffffff !important;
+                transition: transform 0.18s ease, opacity 0.18s ease;
+            }
+            .brand-itch:hover {
+                transform: scale(1.03);
+                opacity: 0.92;
+            }
+            .user-pill-itch {
+                background-color: rgba(255, 255, 255, 0.12);
+                border: 1px solid rgba(255, 255, 255, 0.24);
+                color: #ffffff;
+            }
+        </style>
+
+        <div class="container">
+            <!-- Logo / Enlace al Panel de Tarjetas -->
+            <a class="navbar-brand brand-itch fw-bold d-flex align-items-center gap-2" th:href="@{/}">
+                <span class="rounded-3 bg-white text-primary d-inline-flex align-items-center justify-content-center shadow-sm"
+                      style="width: 34px; height: 34px;">
+                    <i class="bi bi-mortarboard-fill"></i>
+                </span>
+                <span>EVENTO ITCH</span>
+            </a>
+
+            <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto small fw-semibold text-uppercase gap-1 my-2 my-xl-0">
+                    <li class="nav-item">
+                        <a class="nav-link navbar-itch-link" th:href="@{/evento/listaevento}">
+                            <i class="bi bi-calendar-event me-1"></i>Eventos
+                        </a>
+                    </li>
+                    <li class="nav-item" sec:authorize="hasAnyRole('ORGANIZADOR','ADMINISTRADOR')">
+                        <a class="nav-link navbar-itch-link" th:href="@{/categoria/listacategoria}">
+                            <i class="bi bi-tags me-1"></i>Categorías
+                        </a>
+                    </li>
+                    <li class="nav-item" sec:authorize="hasAnyRole('ORGANIZADOR','ADMINISTRADOR')">
+                        <a class="nav-link navbar-itch-link" th:href="@{/espacio/listaespacio}">
+                            <i class="bi bi-buildings me-1"></i>Espacios
+                        </a>
+                    </li>
+                    <li class="nav-item" sec:authorize="hasAnyRole('ORGANIZADOR','ADMINISTRADOR')">
+                        <a class="nav-link navbar-itch-link" th:href="@{/agenda/listaagenda}">
+                            <i class="bi bi-calendar-week me-1"></i>Agenda
+                        </a>
+                    </li>
+                    <li class="nav-item" sec:authorize="isAuthenticated()">
+                        <a class="nav-link navbar-itch-link" th:href="@{/inscripcion/listainscripcion}">
+                            <i class="bi bi-qr-code me-1"></i>Inscripciones / QR
+                        </a>
+                    </li>
+                    <li class="nav-item" sec:authorize="isAuthenticated()">
+                        <a class="nav-link navbar-itch-link" th:href="@{/asistencia/listaasistencia}">
+                            <i class="bi bi-clipboard-check me-1"></i>Asistencia
+                        </a>
+                    </li>
+                    <li class="nav-item" sec:authorize="isAuthenticated()">
+                        <a class="nav-link navbar-itch-link" th:href="@{/constancia/listaconstancia}">
+                            <i class="bi bi-award me-1"></i>Constancias
+                        </a>
+                    </li>
+                    <li class="nav-item" sec:authorize="isAuthenticated()">
+                        <a class="nav-link navbar-itch-link" th:href="@{/clima/panel}">
+                            <i class="bi bi-cloud-sun me-1"></i>Clima
+                        </a>
+                    </li>
+                    <li class="nav-item" sec:authorize="isAuthenticated()">
+                        <a class="nav-link navbar-itch-link" th:href="@{/notificacion/listanotificacion}">
+                            <i class="bi bi-bell me-1"></i>Notificaciones
+                        </a>
+                    </li>
+                    <li class="nav-item" sec:authorize="hasAnyRole('ORGANIZADOR','ADMINISTRADOR')">
+                        <a class="nav-link navbar-itch-link" th:href="@{/reporte/panel}">
+                            <i class="bi bi-bar-chart-line me-1"></i>Reportes
+                        </a>
+                    </li>
+                    <li class="nav-item" sec:authorize="hasRole('ADMINISTRADOR')">
+                        <a class="nav-link navbar-itch-link navbar-itch-admin" th:href="@{/admin/usuarios}">
+                            <i class="bi bi-shield-lock me-1"></i>Admin / Roles
+                        </a>
+                    </li>
+                </ul>
+
+                <!-- Indicador de Usuario y Rol Activo -->
+                <div class="d-flex align-items-center gap-2">
+                    <a sec:authorize="isAnonymous()" th:href="@{/login}" class="btn btn-sm btn-light text-primary px-3 fw-semibold shadow-sm">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>Iniciar Sesión
+                    </a>
+
+                    <div sec:authorize="isAuthenticated()" class="d-flex align-items-center gap-2 user-pill-itch rounded-pill px-3 py-1">
+                        <i class="bi bi-person-circle text-info"></i>
+                        <span class="small">
+                            <strong sec:authentication="name"></strong>
+                        </span>
+                        <span sec:authorize="hasRole('ADMINISTRADOR')" class="badge rounded-pill bg-danger">Administrador</span>
+                        <span sec:authorize="hasRole('ORGANIZADOR')" class="badge rounded-pill bg-primary">Organizador</span>
+                        <span sec:authorize="hasRole('DOCENTE')" class="badge rounded-pill bg-info text-dark">Docente</span>
+                        <span sec:authorize="hasRole('ESTUDIANTE')" class="badge rounded-pill bg-success">Estudiante</span>
+                        <span sec:authorize="hasRole('INVITADO')" class="badge rounded-pill bg-secondary">Invitado</span>
+                    </div>
+
+                    <form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post" class="m-0">
+                        <button type="submit" class="btn btn-sm btn-danger px-3 fw-semibold shadow-sm">
+                            <i class="bi bi-box-arrow-right me-1"></i>Salir
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </nav>
+</body>
+</html>

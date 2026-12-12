@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html xmlns:th="https://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Categorías de Eventos - EventoITCH</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link th:href="@{/css/estilo-itch.css}" rel="stylesheet">
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <div th:replace="~{fragments/header :: menu}"></div>
+
+    <div class="container py-4 flex-grow-1">
+        <!-- Encabezado Hero -->
+        <div class="page-hero mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3 anim-fade-up">
+            <div>
+                <h2 class="fw-bold mb-1">
+                    <i class="bi bi-tags-fill me-2"></i>Categorías de Eventos
+                </h2>
+                <p class="mb-0 opacity-75 small">
+                    Clasificación y etiquetado institucional: Académico, Deportivo, Cultural y Tecnológico
+                </p>
+            </div>
+            <a th:href="@{/categoria/nuevacategoria}" class="btn btn-light text-primary fw-semibold shadow-sm px-3">
+                <i class="bi bi-plus-circle-fill me-1"></i>Nueva Categoría
+            </a>
+        </div>
+
+        <div th:if="${msg != null}" class="alert alert-success alert-dismissible fade show shadow-sm rounded-3 anim-fade-up" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <span th:text="${msg}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <div class="card card-itch anim-fade-up anim-delay-1">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-itch align-middle mb-0">
+                        <thead class="table-light text-uppercase small text-secondary">
+                            <tr>
+                                <th class="ps-4">ID</th>
+                                <th>Color</th>
+                                <th>Nombre</th>
+                                <th>Descripción</th>
+                                <th>Estado</th>
+                                <th class="text-center pe-4">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${#lists.isEmpty(categorias)}">
+                                <td colspan="6" class="text-center py-4 text-muted">
+                                    <i class="bi bi-tag me-1"></i>No hay categorías registradas todavía.
+                                </td>
+                            </tr>
+                            <tr th:each="cat : ${categorias}">
+                                <td class="ps-4 fw-bold text-secondary" th:text="${cat.id}"></td>
+                                <td>
+                                    <span class="badge rounded-pill px-3 py-2 shadow-sm"
+                                          th:style="'background-color:' + ${cat.colorIdentificador}"
+                                          th:text="${cat.colorIdentificador}">
+                                    </span>
+                                </td>
+                                <td class="fw-bold text-dark" th:text="${cat.nombre}"></td>
+                                <td class="text-muted small" th:text="${cat.descripcion}"></td>
+                                <td>
+                                    <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle px-3 py-2"
+                                          th:if="${cat.estado == 1}">Activo</span>
+                                </td>
+                                <td class="text-center pe-4">
+                                    <div class="d-inline-flex gap-1">
+                                        <a th:href="@{/categoria/editar/{id}(id=${cat.id})}" class="btn btn-sm btn-outline-warning">
+                                            <i class="bi bi-pencil-square me-1"></i>Editar
+                                        </a>
+                                        <a th:href="@{/categoria/eliminar/{id}(id=${cat.id})}" class="btn btn-sm btn-outline-danger"
+                                           onclick="return confirm('¿Dar de baja esta categoría?');">
+                                            <i class="bi bi-trash me-1"></i>Eliminar
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/ui-itch.js}"></script>
+    <div th:replace="~{fragments/footer :: pie}"></div>
+</body>
+</html>

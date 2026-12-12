@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html xmlns:th="https://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Reportes de Asistencia - EventoITCH</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-light d-flex flex-column min-vh-100">
+    <div th:replace="~{fragments/header :: menu}"></div>
+
+    <div class="container py-4 flex-grow-1">
+        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+            <div>
+                <h2 class="fw-bold mb-0">Reportes de Asistencia por Evento</h2>
+                <small class="text-muted">Consultas JPA por rango de fechas, día específico y evento con gráfica y exportación PDF</small>
+            </div>
+            <a th:href="@{/reporte/pdf(fechaInicio=${fechaInicio}, fechaFin=${fechaFin}, idEvento=${idEvento}, descargar=true)}"
+               class="btn btn-danger shadow-sm fw-semibold">
+                Descargar PDF
+            </a>
+        </div>
+
+        <!-- Filtros de búsqueda -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <form th:action="@{/reporte/panel}" method="GET" class="row g-3 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Fecha Inicio (o Día Específico)</label>
+                        <input type="date" name="fechaInicio" class="form-control" th:value="${fechaInicio}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Fecha Fin (Opcional)</label>
+                        <input type="date" name="fechaFin" class="form-control" th:value="${fechaFin}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Evento</label>
+                        <select name="idEvento" class="form-select">
+                            <option value="">-- Todos los eventos --</option>
+                            <option th:each="ev : ${eventos}" th:value="${ev.id}"
+                                    th:text="${'#' + ev.id + ' - ' + ev.titulo}"
+                                    th:selected="${idEvento != null and idEvento == ev.id}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-grid gap-1">
+                        <button type="submit" class="btn btn-primary fw-semibold">Generar</button>
+                        <a th:href="@{/reporte/panel}" class="btn btn-outline-secondary btn-sm">Limpiar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Resultados en pantalla: Tabla detallada (ancho completo para las 7 columnas) -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-primary text-white fw-bold">Resultados de la Búsqueda</div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead class="table-light text-uppercase">
+                            <tr>
+                                <th class="ps-3">ID</th>
+                                <th>Evento</th>
+                                <th>Lugar</th>
+                                <th>Fecha y Hora</th>
+                                <th class="text-center">Cupo</th>
+                                <th class="text-center">Asistencia</th>
+                                <th class="text-center pe-3">Meta / Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${#lists.isEmpty(resultados)}">
+                                <td colspan="7" class="text-center text-muted py-4">No se encontraron eventos con los filtros seleccionados.</td>
+                            </tr>
+                            <tr th:each="r : ${resultados}">
+                                <td class="ps-3 fw-bold text-secondary" th:text="${'#' + r.idEvento}"></td>
+                                <td class="fw-semibold" th:text="${r.tituloEvento}"></td>
+                                <td th:text="${r.lugar}"></td>
+                                <td th:text="${r.horario}"></td>
+                                <td class="text-center" th:text="${r.cupoMaximo}"></td>
+                                <td class="text-center">
+                                    <span class="badge bg-primary fs-6" th:text="${r.totalAsistentes}"></span>
+                                </td>
+                                <td class="text-center pe-3">
+                                    <span class="badge"
+                                          th:classappend="${r.resultadoMeta == 'CANCELADO' ? 'bg-danger' : (#strings.startsWith(r.resultadoMeta, 'META CUMPLIDA') ? 'bg-success' : 'bg-warning text-dark')}"
+                                          th:text="${r.resultadoMeta}"></span>
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tfoot th:if="${!#lists.isEmpty(resultados)}" class="table-secondary fw-bold">
+                            <tr>
+                                <td colspan="5" class="ps-3 text-end">TOTAL ASISTENTES CONFIRMADOS:</td>
+                                <td class="text-center fs-6" th:text="${totalAsistentes}"></td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gráfica de Barras Comparativa (Cupo vs. Asistencia Confirmada) -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-dark text-white fw-bold">Gráfica Comparativa: Cupo vs. Asistencia Confirmada</div>
+            <div class="card-body d-flex align-items-center justify-content-center" style="min-height: 300px;">
+                <canvas id="graficaReporte" style="max-height: 290px;"></canvas>
+            </div>
+        </div>
+
+        <!-- Vista previa incrustada del PDF -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+                <span class="fw-bold">Vista Previa del Reporte PDF (Incrustado)</span>
+                <a th:href="@{/reporte/pdf(fechaInicio=${fechaInicio}, fechaFin=${fechaFin}, idEvento=${idEvento}, descargar=true)}"
+                   class="btn btn-sm btn-light fw-semibold">
+                    Descargar Archivo PDF
+                </a>
+            </div>
+            <div class="card-body p-0">
+                <iframe th:src="@{/reporte/pdf(fechaInicio=${fechaInicio}, fechaFin=${fechaFin}, idEvento=${idEvento}, descargar=false)}"
+                        width="100%" height="550px" style="border: none;"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        const datosReporte = /*[[${resultados}]]*/ [];
+        const etiquetas = datosReporte.map(d => '#' + d.idEvento + ' ' + d.tituloEvento);
+        const cupos = datosReporte.map(d => d.cupoMaximo);
+        const asistentes = datosReporte.map(d => d.totalAsistentes);
+
+        if (etiquetas.length > 0) {
+            new Chart(document.getElementById('graficaReporte'), {
+                type: 'bar',
+                data: {
+                    labels: etiquetas,
+                    datasets: [
+                        {
+                            label: 'Cupo / Meta (Personas)',
+                            data: cupos,
+                            backgroundColor: 'rgba(108, 117, 125, 0.5)',
+                            borderColor: '#6c757d',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Asistencia Confirmada',
+                            data: asistentes,
+                            backgroundColor: 'rgba(13, 110, 253, 0.85)',
+                            borderColor: '#0d6efd',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <div th:replace="~{fragments/footer :: pie}"></div>
+</body>
+</html>

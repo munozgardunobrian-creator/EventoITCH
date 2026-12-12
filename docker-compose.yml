@@ -1,0 +1,38 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: eventoitch-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: eventoitch_db
+      MYSQL_ROOT_PASSWORD: atolito69
+      TZ: America/Mexico_City
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-patolito69"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: eventoitch-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/eventoitch_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=America/Mexico_City&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: atolito69
+      EVENTOITCH_RUTA_IMAGENES: /app/img-espacios/
+    volumes:
+      - ${HOME}/eventoitch/img-espacios:/app/img-espacios
+
+volumes:
+  mysql_data:

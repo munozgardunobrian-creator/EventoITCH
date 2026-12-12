@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html xmlns:th="https://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Administración - EventoITCH</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link th:href="@{/css/estilo-itch.css}" rel="stylesheet">
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <div th:replace="~{fragments/header :: menu}"></div>
+
+    <div class="container py-4 flex-grow-1">
+        <!-- Encabezado Hero -->
+        <div class="page-hero mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3 anim-fade-up">
+            <div>
+                <h2 class="fw-bold mb-1">
+                    <i class="bi bi-shield-lock-fill me-2"></i>Panel de Administración
+                </h2>
+                <p class="mb-0 opacity-75 small">
+                    Gestión de roles, control de cuentas de usuario y excepciones de calendario (sábados y domingos)
+                </p>
+            </div>
+            <span class="badge bg-white text-primary px-3 py-2 rounded-pill shadow-sm">
+                <i class="bi bi-people-fill me-1"></i>
+                <span th:text="${cuentas.size() + ' cuentas registradas'}"></span>
+            </span>
+        </div>
+
+        <!-- Alerta de éxito -->
+        <div th:if="${msg != null}" class="alert alert-success alert-dismissible fade show shadow-sm rounded-3 anim-fade-up">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <span th:text="${msg}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- 1. Gestión de Usuarios y Roles -->
+        <div class="card card-itch mb-4 anim-fade-up anim-delay-1">
+            <div class="card-header bg-dark text-white py-3 d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold">
+                    <i class="bi bi-person-gear me-2"></i>1. Control de Usuarios y Roles
+                </h6>
+                <span class="small opacity-75">Asigna permisos o edita perfiles</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-itch align-middle mb-0">
+                        <thead class="table-light small text-uppercase text-secondary">
+                            <tr>
+                                <th class="ps-4">Usuario</th>
+                                <th>Nombre Completo</th>
+                                <th>Correo</th>
+                                <th>Estado</th>
+                                <th>Cambiar Rol</th>
+                                <th class="text-center pe-4">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="c : ${cuentas}">
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="rounded-circle bg-primary bg-opacity-10 text-primary fw-bold d-inline-flex align-items-center justify-content-center"
+                                              style="width: 34px; height: 34px; font-size: 0.85rem;"
+                                              th:text="${#strings.toUpperCase(#strings.substring(c.username, 0, 1))}"></span>
+                                        <span class="fw-bold text-dark" th:text="${c.username}"></span>
+                                    </div>
+                                </td>
+                                <td class="fw-semibold" th:text="${c.usuario.nombre + ' ' + c.usuario.apellidos}"></td>
+                                <td class="small text-muted">
+                                    <i class="bi bi-envelope me-1"></i><span th:text="${c.usuario.email}"></span>
+                                </td>
+                                <td>
+                                    <span class="badge rounded-pill px-3 py-2"
+                                          th:classappend="${c.usuario.estado == 1 ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle'}"
+                                          th:text="${c.usuario.estado == 1 ? 'ACTIVO' : 'INACTIVO'}"></span>
+                                </td>
+                                <td>
+                                    <form th:action="@{/admin/cambiar-rol}" method="POST" class="d-flex gap-2 align-items-center">
+                                        <input type="hidden" name="idAuth" th:value="${c.id}">
+                                        <select name="idTipoUsuario" class="form-select form-select-sm" style="width: 165px;">
+                                            <option th:each="r : ${roles}"
+                                                    th:value="${r.id}"
+                                                    th:text="${r.nombre}"
+                                                    th:selected="${c.tipoUsuario.id == r.id}"></option>
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-primary px-3">
+                                            <i class="bi bi-check2 me-1"></i>Guardar
+                                        </button>
+                                    </form>
+                                </td>
+                                <td class="text-center pe-4">
+                                    <div class="d-inline-flex gap-1">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary"
+                                                data-bs-toggle="modal"
+                                                th:data-bs-target="${'#modalEditar' + c.usuario.id}">
+                                            <i class="bi bi-pencil-square me-1"></i>Editar
+                                        </button>
+                                        <a th:href="@{/admin/toggle-estado/{id}(id=${c.usuario.id})}"
+                                           class="btn btn-sm"
+                                           th:classappend="${c.usuario.estado == 1 ? 'btn-outline-danger' : 'btn-outline-success'}">
+                                            <i class="bi me-1" th:classappend="${c.usuario.estado == 1 ? 'bi-person-slash' : 'bi-person-check'}"></i>
+                                            <span th:text="${c.usuario.estado == 1 ? 'Deshabilitar' : 'Habilitar'}"></span>
+                                        </a>
+                                    </div>
+
+                                    <!-- Modal Editar Usuario -->
+                                    <div class="modal fade text-start" th:id="${'modalEditar' + c.usuario.id}" tabindex="-1">
+                                        <div class="modal-dialog modal-dialog-centered">
+                                            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                                                <form th:action="@{/admin/editar-usuario}" method="POST">
+                                                    <div class="modal-header card-header-itch">
+                                                        <h6 class="modal-title fw-bold">
+                                                            <i class="bi bi-person-lines-fill me-2"></i>Editar Usuario
+                                                        </h6>
+                                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                                    </div>
+                                                    <div class="modal-body p-4">
+                                                        <input type="hidden" name="idUsuario" th:value="${c.usuario.id}">
+                                                        <div class="mb-3">
+                                                            <label class="form-label small fw-bold">Nombre(s)</label>
+                                                            <input type="text" name="nombre" class="form-control" th:value="${c.usuario.nombre}" required>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label small fw-bold">Apellidos</label>
+                                                            <input type="text" name="apellidos" class="form-control" th:value="${c.usuario.apellidos}" required>
+                                                        </div>
+                                                        <div class="mb-2">
+                                                            <label class="form-label small fw-bold">Correo</label>
+                                                            <input type="email" name="email" class="form-control" th:value="${c.usuario.email}" required>
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer bg-light border-0">
+                                                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                                                        <button type="submit" class="btn btn-primary btn-sm px-3">
+                                                            <i class="bi bi-save me-1"></i>Guardar Cambios
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Excepciones de Calendario (Habilitar Sábados y Domingos) -->
+        <div class="card card-itch anim-fade-up anim-delay-2">
+            <div class="card-header card-header-itch py-3">
+                <h6 class="mb-0 fw-bold">
+                    <i class="bi bi-calendar-check-fill me-2"></i>2. Excepciones de Calendario 
+                </h6>
+            </div>
+            <div class="card-body p-4">
+                <form th:action="@{/admin/excepciones/guardar}" method="POST" class="row g-3 align-items-end mb-4 p-3 bg-light rounded-3 border">
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Fecha </label>
+                        <input type="date" name="fecha" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Motivo de la Excepción</label>
+                        <input type="text" name="motivo" class="form-control" placeholder="Ej. Torneo deportivo especial o Hackathon" required>
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-success w-100 fw-semibold">
+                            <i class="bi bi-plus-circle me-1"></i>Habilitar Día
+                        </button>
+                    </div>
+                </form>
+
+                <div class="table-responsive">
+                    <table class="table table-itch table-bordered align-middle mb-0">
+                        <thead class="table-light small text-uppercase text-secondary">
+                            <tr>
+                                <th class="ps-3">Fecha Habilitada</th>
+                                <th>Motivo</th>
+                                <th class="text-center">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${#lists.isEmpty(excepciones)}">
+                                <td colspan="3" class="text-center text-muted small py-3">
+                                    <i class="bi bi-calendar-x me-1"></i>No hay sábados o domingos habilitados actualmente.
+                                </td>
+                            </tr>
+                            <tr th:each="ex : ${excepciones}">
+                                <td class="ps-3 fw-bold text-primary">
+                                    <i class="bi bi-calendar-event me-2"></i><span th:text="${ex.fecha}"></span>
+                                </td>
+                                <td th:text="${ex.motivo}"></td>
+                                <td class="text-center">
+                                    <a th:href="@{/admin/excepciones/eliminar/{id}(id=${ex.id})}" class="btn btn-sm btn-outline-danger">
+                                        <i class="bi bi-trash me-1"></i>Desactivar
+                                    </a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/ui-itch.js}"></script>
+    <div th:replace="~{fragments/footer :: pie}"></div>
+</body>
+</html>

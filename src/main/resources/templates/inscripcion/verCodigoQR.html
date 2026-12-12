@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html xmlns:th="https://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pase Oficial QR - EventoITCH</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link th:href="@{/css/estilo-itch.css}" rel="stylesheet">
+    <style>
+        @media print {
+            nav, footer, .d-print-none {
+                display: none !important;
+            }
+            body {
+                background: #ffffff !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .container {
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .ticket-qr-card {
+                box-shadow: none !important;
+                border: 2px solid #1b396a !important;
+                break-inside: avoid;
+                margin: 0 auto !important;
+                max-width: 540px !important;
+            }
+            .card-header-itch {
+                background: #1b396a !important;
+                color: #ffffff !important;
+            }
+        }
+    </style>
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <div class="d-print-none">
+        <div th:replace="~{fragments/header :: menu}"></div>
+    </div>
+
+    <div class="container py-4 flex-grow-1">
+        <div class="row justify-content-center">
+            <div class="col-lg-6 col-md-8">
+
+                <!-- Tarjeta del Pase QR -->
+                <div class="card card-itch ticket-qr-card anim-fade-up" th:if="${inscripcion != null and codigoQr != null}">
+                    <div class="card-header card-header-itch text-center py-4">
+                        <h5 class="mb-1 fw-bold">
+                            <i class="bi bi-qr-code-scan me-2"></i>PASE OFICIAL DE ACCESO — EVENTO ITCH
+                        </h5>
+                        <small class="opacity-75">Tecnológico Nacional de México / Instituto Tecnológico de Chilpancingo</small>
+                    </div>
+
+                    <div class="card-body p-4 text-center">
+                        <h4 class="fw-bold text-primary mb-1" th:text="${inscripcion.evento.titulo}"></h4>
+                        <p class="text-muted small mb-3">
+                            <i class="bi bi-geo-alt-fill text-primary me-1"></i>
+                            <span th:text="${'Recinto: ' + inscripcion.evento.espacio.nombre + ' — ' + inscripcion.evento.espacio.ubicacionFisica}"></span>
+                        </p>
+
+                        <!-- Imagen del Código QR -->
+                        <div class="my-3 p-3 bg-white border rounded-4 d-inline-block shadow-sm">
+                            <img id="imgQrCode"
+                                 th:src="@{'https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=' + ${urlBaseServidor + '/asistencia/escanear/' + codigoQr.tokenCodigo}}"
+                                 alt="Código QR de Acceso"
+                                 class="img-fluid" style="width: 230px; height: 230px;">
+                        </div>
+
+                        <div class="mb-3 d-flex justify-content-center gap-2">
+                            <span class="badge rounded-pill px-3 py-2 fs-6"
+                                  th:classappend="${inscripcion.estado == 'INSCRITO' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-warning-subtle text-warning-emphasis border border-warning-subtle'}"
+                                  th:text="${inscripcion.estado}"></span>
+                            <span class="badge rounded-pill px-3 py-2 fs-6"
+                                  th:classappend="${codigoQr.estado == 'ACTIVO' ? 'bg-primary-subtle text-primary border border-primary-subtle' : 'bg-secondary-subtle text-secondary border border-secondary-subtle'}"
+                                  th:text="${'QR: ' + codigoQr.estado}"></span>
+                        </div>
+
+                        <div class="p-3 bg-light border rounded-3 mt-3">
+                            <small class="text-muted d-block mb-1">Token Único de Validación</small>
+                            <code class="fs-5 fw-bold text-dark" id="textoToken" th:text="${codigoQr.tokenCodigo}"></code>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <div class="row text-start small g-3">
+                            <div class="col-6">
+                                <span class="text-muted d-block">
+                                    <i class="bi bi-card-text text-primary me-1"></i>No. de Control
+                                </span>
+                                <strong th:text="${inscripcion.estudiante.numeroControl}"></strong>
+                            </div>
+                            <div class="col-6">
+                                <span class="text-muted d-block">
+                                    <i class="bi bi-person text-primary me-1"></i>Participante
+                                </span>
+                                <strong th:text="${inscripcion.estudiante.nombre + ' ' + inscripcion.estudiante.apellidos}"></strong>
+                            </div>
+                            <div class="col-6">
+                                <span class="text-muted d-block">
+                                    <i class="bi bi-envelope text-primary me-1"></i>Correo Institucional
+                                </span>
+                                <strong th:text="${inscripcion.estudiante.email}"></strong>
+                            </div>
+                            <div class="col-6">
+                                <span class="text-muted d-block">
+                                    <i class="bi bi-clock text-primary me-1"></i>Fecha de Emisión
+                                </span>
+                                <strong th:text="${#dates.format(codigoQr.fechaGeneracion, 'dd/MM/yyyy HH:mm')}"></strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-footer bg-white py-3 px-4 d-flex flex-wrap justify-content-between gap-2 d-print-none">
+                        <a th:href="@{/inscripcion/listainscripcion}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-1"></i>Volver a Inscripciones
+                        </a>
+                        <div class="d-flex gap-2">
+                            <a th:href="@{/asistencia/listaasistencia}" class="btn btn-outline-primary">
+                                <i class="bi bi-clipboard-check me-1"></i>Ir a Asistencia
+                            </a>
+                            <button type="button" class="btn btn-primary fw-semibold" onclick="window.print()">
+                                <i class="bi bi-printer-fill me-1"></i>Imprimir / Guardar PDF
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/ui-itch.js}"></script>
+    <div class="d-print-none">
+        <div th:replace="~{fragments/footer :: pie}"></div>
+    </div>
+</body>
+</html>
